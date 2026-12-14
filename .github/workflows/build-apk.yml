@@ -26,8 +26,8 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web app
-        run: npm run build
+      - name: Build web app with relative base
+        run: npm run build -- --base=./
 
       - name: Install Capacitor and add Android
         run: |
@@ -35,12 +35,36 @@ jobs:
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "tj.himoya.platform",
-            "appName": "HIMOYA",
-            "webDir": "dist"
+            "appName": "ҲИМОЯ",
+            "webDir": "dist",
+            "server": {
+              "androidScheme": "https"
+            }
           }
           EOF
           npx cap add android
           npx cap sync android
+
+      - name: Apply custom shield app icon
+        run: |
+          ICON_SRC=""
+          if [ -f "public/qalqon-logo.png" ]; then
+            ICON_SRC="public/qalqon-logo.png"
+          elif [ -f "public/pwa-512x512.png" ]; then
+            ICON_SRC="public/pwa-512x512.png"
+          elif [ -f "public/pwa-192x192.png" ]; then
+            ICON_SRC="public/pwa-192x192.png"
+          fi
+
+          if [ -n "$ICON_SRC" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              if [ -d "$dir" ]; then
+                cp -f "$ICON_SRC" "$dir/ic_launcher.png"
+                cp -f "$ICON_SRC" "$dir/ic_launcher_round.png"
+                cp -f "$ICON_SRC" "$dir/ic_launcher_foreground.png"
+              fi
+            done
+          fi
 
       - name: Build Debug APK
         run: |
