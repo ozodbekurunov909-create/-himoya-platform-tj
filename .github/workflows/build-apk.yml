@@ -32,7 +32,13 @@ jobs:
       - name: Install Capacitor and add Android
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "HIMOYA" "tj.himoya.platform" --web-dir=dist
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "tj.himoya.platform",
+            "appName": "HIMOYA",
+            "webDir": "dist"
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
