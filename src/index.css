@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-serif: "Noto Serif", Georgia, "Times New Roman", serif;
+    --font-sans: "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --surface-snow: #ffffff;
+    --surface-ivory: #f7f8f4;
+    --surface-ice: #ebf2f6;
+    --surface-emerald: #0b3b2b;
+    --surface-emerald-deep: #07281d;
+    --ink-primary: #11241d;
+    --ink-secondary: #3c5249;
+    --accent-gold: #b8903e;
+    --accent-burgundy: #7f1d24;
+  }
+
+  .dark {
+    --surface-snow: #0c261d;
+    --surface-ivory: #061a13;
+    --surface-ice: #103227;
+    --surface-emerald: #114e3a;
+    --surface-emerald-deep: #04120d;
+    --ink-primary: #edf4f1;
+    --ink-secondary: #b5cbc2;
+    --accent-gold: #d4ae5c;
+    --accent-burgundy: #c94b56;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.winter-frost-surface {
+  background-color: #f7f9fa;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(212, 230, 241, 0.45) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(184, 144, 62, 0.08) 0%, transparent 36%);
+}
+
+.dark .winter-frost-surface {
+  background-color: #061a13;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(24, 78, 60, 0.45) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(212, 174, 92, 0.08) 0%, transparent 36%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

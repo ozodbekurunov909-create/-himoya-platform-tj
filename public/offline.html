@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="tg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B3B2B" />
+    <title>ҲИМОЯ — Ҳолати офлайн / Offline</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --forest: #0b3b2b;
+        --forest-deep: #07281d;
+        --gold: #b8903e;
+        --burgundy: #8c161d;
+        --bg: #f7f9f8;
+        --card: #ffffff;
+        --border: #d4e2dc;
+        --text: #11241d;
+        --muted: #3c5249;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #061a13;
+          --card: #0c261d;
+          --border: #1b4234;
+          --text: #edf4f1;
+          --muted: #b5cbc2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+      }
+      .tricolor {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        height: 4px;
+        width: 100%;
+      }
+      .tricolor span:nth-child(1) { background: #c81d25; }
+      .tricolor span:nth-child(2) { background: #f8fafb; }
+      .tricolor span:nth-child(3) { background: #0b6843; }
+      header {
+        background: linear-gradient(180deg, #0e4d36 0%, #07281d 100%);
+        color: #fff;
+        border-bottom: 1px solid rgba(212, 174, 92, 0.55);
+        padding: 14px 20px;
+      }
+      .brand {
+        max-width: 780px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand img {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #fff;
+        padding: 2px;
+        object-fit: contain;
+        border: 1px solid #d4ae5c;
+      }
+      .brand-title {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        margin: 0;
+        color: #ffffff;
+      }
+      .brand-sub {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: #e6c77a;
+        margin: 2px 0 0;
+        text-transform: uppercase;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 680px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--gold);
+        border-radius: 16px;
+        padding: 28px 24px;
+        box-shadow: 0 12px 32px rgba(7, 40, 29, 0.08);
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        background: rgba(140, 22, 29, 0.1);
+        color: var(--burgundy);
+        border: 1px solid rgba(140, 22, 29, 0.25);
+      }
+      @media (prefers-color-scheme: dark) {
+        .badge {
+          color: #f5b4ba;
+          background: rgba(127, 29, 36, 0.3);
+        }
+      }
+      h1 {
+        margin: 14px 0 8px;
+        font-size: 24px;
+        line-height: 1.3;
+        color: var(--text);
+      }
+      p {
+        margin: 0 0 12px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      @media (min-width: 600px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .box {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .box strong {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      button,
+      a.btn {
+        appearance: none;
+        border: 1px solid var(--forest);
+        background: var(--forest);
+        color: #fff;
+        padding: 11px 20px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      a.btn.secondary {
+        background: transparent;
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .privacy-note {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
+    <header>
+      <div class="brand">
+        <img src="./pwa-192x192.png" alt="ҲИМОЯ" />
+        <div>
+          <p class="brand-title">ҲИМОЯ</p>
+          <p class="brand-sub">БАР ЗИДДИ САВДОИ ОДАМОН</p>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="card" aria-labelledby="offline-title">
+        <span class="badge">ОФЛАЙН · ОФФЛАЙН · OFFLINE</span>
+        <h1 id="offline-title">Пайваст ба интернет дастрас нест</h1>
+        <p>
+          Саҳифаи дархостшуда айни замон бидуни интернет бор карда намешавад.
+          Нет подключения к интернету. Internet connection is unavailable.
+        </p>
+
+        <div class="grid">
+          <div class="box">
+            <strong>Дар ҳолати офлайн дастрас аст:</strong>
+            Маводи омӯзишӣ ва қонунгузории қаблан захирашуда, санҷиши дониш ва
+            омодасозии матни ёрии фаврӣ дар худи дастгоҳ.
+          </div>
+          <div class="box">
+            <strong>Интернет талаб карда мешавад:</strong>
+            Истинодҳои берунӣ, навсозии рақамҳои тамос, хизматрасониҳои серверӣ
+            ва тасдиқи расмии онлайн.
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" onclick="window.location.reload()">
+            Аз нав кӯшиш кардан / Повторить
+          </button>
+          <a class="btn secondary" href="./">
+            Саҳифаи асосии захирашуда
+          </a>
+        </div>
+
+        <p class="privacy-note">
+          Амният: маълумоти шиноснома, муроҷиатҳои махфӣ ва токенҳои шахсӣ дар
+          кэши офлайнии браузер нигоҳ дошта намешаванд.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

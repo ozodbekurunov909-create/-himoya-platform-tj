@@ -1,0 +1,6 @@
+{
+  "name": "ҲИМОЯ — Бар зидди савдои одамон",
+  "description": "Платформаи миллии рақамии омӯзишӣ, иттилоотӣ ва ҳифзи ҳуқуқӣ барои пешгирӣ ва муқовимат ба савдои одамон дар Ҷумҳурии Тоҷикистон.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
