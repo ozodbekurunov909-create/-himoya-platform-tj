@@ -1,0 +1,31 @@
+{
+  "name": "ҲИМОЯ — Бар зидди савдои одамон",
+  "short_name": "ҲИМОЯ",
+  "description": "Платформаи миллии рақамии омӯзишӣ, иттилоотӣ ва ҳифзи ҳуқуқӣ барои пешгирӣ ва муқовимат ба савдои одамон.",
+  "start_url": "/-himoya-platform-tj/",
+  "scope": "/-himoya-platform-tj/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F9F8",
+  "theme_color": "#0B3B2B",
+  "icons": [
+    {
+      "src": "/-himoya-platform-tj/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/-himoya-platform-tj/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/-himoya-platform-tj/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
