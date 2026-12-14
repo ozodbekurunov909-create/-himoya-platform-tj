@@ -26,8 +26,10 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web app with relative base
-        run: npm run build -- --base=./
+      - name: Build web app for Capacitor
+        env:
+          VITE_BASE_PATH: ./
+        run: npm run build
 
       - name: Install Capacitor and add Android
         run: |
