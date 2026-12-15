@@ -5,14 +5,20 @@ import {
   Calendar,
   FileText,
   Layers,
-  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import {Breadcrumbs} from '../components/ui/Breadcrumbs';
+import {SearchBar} from '../components/ui/SearchBar';
 import {TopicDetailPanel} from '../components/topics/TopicDetailPanel';
+import {MediaSection} from '../components/media/MediaSection';
+import {PublishSection, type MediaRecord} from '../components/media/PublishSection';
 import {getPreventionPillars} from '../data/homepage';
+import {
+  OFFICIAL_MEDIA_BULLETINS,
+  filterMediaBulletins,
+} from '../data/mediaBulletins';
 import {getLocalizedOfficialSource} from '../data/officialSources';
 import {
   ALL_TOPICS,
@@ -21,6 +27,7 @@ import {
   getTopicCategories,
 } from '../data/topics';
 import {UI_TRANSLATIONS} from '../i18n/translations';
+import type {AttachmentMetadata} from '../utils/devicePermissions';
 import type {
   LanguageCode,
   PublicFeedbackItem,
@@ -33,6 +40,8 @@ interface AwarenessModuleProps {
   selectedTopicId: number | null;
   activeRole: UserRole;
   feedbackItems: PublicFeedbackItem[];
+  mediaRecords?: readonly MediaRecord[];
+  onPublishMedia?: (record: MediaRecord, attachment?: AttachmentMetadata) => void;
   onSubmitFeedback: (
     topicId: number,
     message: string,
@@ -41,9 +50,11 @@ interface AwarenessModuleProps {
   onSelectTopicId: (id: number | null) => void;
   onChangeLanguage: (lang: LanguageCode) => void;
   onNavigate: (route: RouteId) => void;
+  onOpenAuthGate?: () => void;
 }
 
 type AwarenessSubcategoryId = 'all' | 'risks' | 'migration' | 'protection';
+type AwarenessBrowseTab = 'all' | 'topics' | 'media';
 
 interface SubcategoryCopy {
   id: AwarenessSubcategoryId;
@@ -57,6 +68,9 @@ const AWARENESS_COPY: Record<
     openTopic: string;
     subtitle: string;
     pillarsHeading: string;
+    mediaHeading: string;
+    mediaSubtitle: string;
+    browseTabs: Record<AwarenessBrowseTab, string>;
     subcategories: SubcategoryCopy[];
   }
 > = {
@@ -65,6 +79,14 @@ const AWARENESS_COPY: Record<
     subtitle:
       'Маводи таълимӣ, аломатҳои хатар, амнияти рақамӣ ва роҳнамои пешгирии савдои одамон бо нишони сана ва манбаи расмӣ.',
     pillarsHeading: 'Меъёрҳои асосии пешгирӣ',
+    mediaHeading: 'Бюллетенҳо ва медиаи расмии мақомот',
+    mediaSubtitle:
+      'Хабарномаҳо, видео-дастурҳо ва маводи маърифатии тасдиқшудаи сохторҳои ваколатдори ҶТ бо сана ва манбаи расмӣ.',
+    browseTabs: {
+      all: 'Ҳама бахшҳо',
+      topics: 'Мавзӯъҳои таълимӣ',
+      media: 'Медиа ва нашри расмӣ',
+    },
     subcategories: [
       {
         id: 'all',
@@ -93,6 +115,14 @@ const AWARENESS_COPY: Record<
     subtitle:
       'Просветительские материалы, признаки риска, цифровая гигиена и рекомендации с указанием даты и официального источника.',
     pillarsHeading: 'Ключевые опоры профилактики',
+    mediaHeading: 'Официальные бюллетени и медиаматериалы ведомств',
+    mediaSubtitle:
+      'Подтверждённые разъяснения, памятки и видеоматериалы уполномоченных органов РТ с точной датой и правовым источником.',
+    browseTabs: {
+      all: 'Все разделы',
+      topics: 'Учебные темы',
+      media: 'Медиа и публикации',
+    },
     subcategories: [
       {
         id: 'all',
@@ -121,6 +151,14 @@ const AWARENESS_COPY: Record<
     subtitle:
       'O‘quv materiallari, xavf belgilari, raqamli xavfsizlik va rasmiy manba hamda sanasi ko‘rsatilgan amaliy qo‘llanmalar.',
     pillarsHeading: 'Oldini olishning asosiy yo‘nalishlari',
+    mediaHeading: 'Vakolatli idoralarning rasmiy media va byulletenlari',
+    mediaSubtitle:
+      'Tojikiston Respublikasining mas’ul idoralari tomonidan tasdiqlangan sana va rasmiy manbali ma’lumotlar.',
+    browseTabs: {
+      all: 'Barcha bo‘limlar',
+      topics: 'O‘quv mavzulari',
+      media: 'Media va nashr bo‘limi',
+    },
     subcategories: [
       {
         id: 'all',
@@ -149,6 +187,14 @@ const AWARENESS_COPY: Record<
     subtitle:
       'Educational briefings, risk indicators, digital safety, and prevention guidance backed by exact dates and official sources.',
     pillarsHeading: 'Core Prevention Pillars',
+    mediaHeading: 'Official Agency Media & Bulletins',
+    mediaSubtitle:
+      'Verified advisories, protected briefings, and educational records published exclusively by authorized Tajikistan agencies.',
+    browseTabs: {
+      all: 'All Sections',
+      topics: 'Educational Topics',
+      media: 'Media & Publishing',
+    },
     subcategories: [
       {
         id: 'all',
@@ -179,10 +225,13 @@ export const AwarenessModule: React.FC<AwarenessModuleProps> = ({
   selectedTopicId,
   activeRole,
   feedbackItems,
+  mediaRecords = OFFICIAL_MEDIA_BULLETINS,
+  onPublishMedia,
   onSubmitFeedback,
   onSelectTopicId,
   onChangeLanguage,
   onNavigate,
+  onOpenAuthGate,
 }) => {
   const ui = UI_TRANSLATIONS[language];
   const labels = AWARENESS_COPY[language];
@@ -190,6 +239,7 @@ export const AwarenessModule: React.FC<AwarenessModuleProps> = ({
 
   const [subcategory, setSubcategory] =
     useState<AwarenessSubcategoryId>('all');
+  const [browseTab, setBrowseTab] = useState<AwarenessBrowseTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
 
@@ -225,6 +275,17 @@ export const AwarenessModule: React.FC<AwarenessModuleProps> = ({
     () => filterTopics(baseTopics, language, searchQuery, selectedCategory),
     [baseTopics, language, searchQuery, selectedCategory]
   );
+
+  const filteredMedia = useMemo(
+    () => filterMediaBulletins(mediaRecords, language, searchQuery),
+    [mediaRecords, language, searchQuery]
+  );
+
+  const handleHashtagSelect = (tag: string) => {
+    setSubcategory('all');
+    setSelectedCategory('');
+    setSearchQuery(tag);
+  };
 
   const activeTopic = selectedTopicId ? getTopicById(selectedTopicId) : undefined;
   const activeIndex = activeTopic
@@ -352,7 +413,9 @@ export const AwarenessModule: React.FC<AwarenessModuleProps> = ({
             activeRole={activeRole}
             feedbackItems={feedbackItems}
             onSubmitFeedback={onSubmitFeedback}
-            onGoToAccessPortal={() => onNavigate('settings')}
+            onGoToAccessPortal={() =>
+              onOpenAuthGate ? onOpenAuthGate() : onNavigate('settings')
+            }
             onChangeLanguage={onChangeLanguage}
             onBackToList={() => onSelectTopicId(null)}
             onSelectTopicId={(id) => onSelectTopicId(id)}
@@ -365,115 +428,178 @@ export const AwarenessModule: React.FC<AwarenessModuleProps> = ({
           <div className="space-y-6">
             {/* Search & Fine-Grained Category Filter */}
             <div className="rounded-2xl border border-[#D4E2DC] bg-white p-4 shadow-sm sm:p-5 dark:border-[#1B4234] dark:bg-[#0C261D]">
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5C736A]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder={ui.searchPlaceholder}
-                  aria-label={ui.searchPlaceholder}
-                  className="min-h-[44px] w-full rounded-xl border border-[#C7D8D1] bg-[#F7F9FA] pr-4 pl-10 text-sm text-[#11241D] placeholder:text-[#5C736A] focus:border-[#0B3B2B] focus:outline-none dark:border-[#245644] dark:bg-[#082017] dark:text-white dark:focus:border-[#D4AE5C]"
-                />
-              </div>
+              <SearchBar
+                query={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={ui.searchPlaceholder}
+                ariaLabel={ui.searchAriaLabel}
+                clearLabel={ui.clearSearchLabel}
+              />
 
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-[#E3ECE8] pt-3 dark:border-[#1B4234]">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory('')}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                    selectedCategory === ''
-                      ? 'border-[#B8903E] bg-[#B8903E]/15 text-[#0B3B2B] dark:border-[#D4AE5C] dark:text-[#D4AE5C]'
-                      : 'border-[#DCE7E2] bg-[#FBFBF9] text-[#3C5249] hover:border-[#0B3B2B]/40 dark:border-[#1B4234] dark:bg-[#082017] dark:text-[#B5CBC2]'
-                  }`}
-                >
-                  {ui.allTopicsFilter}
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() =>
-                      setSelectedCategory((prev) => (prev === cat ? '' : cat))
-                    }
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                      selectedCategory === cat
-                        ? 'border-[#B8903E] bg-[#B8903E]/15 font-semibold text-[#0B3B2B] dark:border-[#D4AE5C] dark:text-[#D4AE5C]'
-                        : 'border-[#DCE7E2] bg-[#FBFBF9] text-[#3C5249] hover:border-[#0B3B2B]/40 dark:border-[#1B4234] dark:bg-[#082017] dark:text-[#B5CBC2]'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Topics Grid */}
-            {filteredTopics.length === 0 ? (
-              <div className="rounded-2xl border border-[#D4E2DC] bg-white p-10 text-center text-sm text-[#3C5249] dark:border-[#1B4234] dark:bg-[#0C261D] dark:text-[#B5CBC2]">
-                {ui.noResultsLabel}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {filteredTopics.map((topic) => {
-                  const copy = topic.translations[language];
+              {/* Quick Section View Switcher: All / Topics / Media & Publishing */}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {(['all', 'topics', 'media'] as AwarenessBrowseTab[]).map((tab) => {
+                  const isActive = browseTab === tab;
+                  const countSuffix =
+                    tab === 'topics'
+                      ? ` (${filteredTopics.length})`
+                      : tab === 'media'
+                        ? ` (${filteredMedia.length})`
+                        : '';
                   return (
-                    <article
-                      key={topic.id}
-                      className="flex flex-col justify-between rounded-2xl border border-[#D4E2DC] bg-white p-5 shadow-sm transition-all hover:border-[#0B3B2B]/55 dark:border-[#1B4234] dark:bg-[#0C261D] dark:hover:border-[#D4AE5C]/55"
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setBrowseTab(tab)}
+                      aria-pressed={isActive}
+                      className={`min-h-[34px] rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'border-[#0B3B2B] bg-[#0B3B2B] text-white dark:border-[#D4AE5C] dark:bg-[#D4AE5C] dark:text-[#061A13]'
+                          : 'border-[#DCE7E2] bg-[#F8FAFB] text-[#0B3B2B] hover:border-[#0B3B2B]/50 dark:border-[#1B4234] dark:bg-[#082017] dark:text-[#EDF4F1]'
+                      }`}
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-[#9A742B] dark:text-[#D4AE5C]">
-                            {topic.categoryLabel[language]}
-                          </span>
-                          <span className="tabular-nums font-semibold text-[#5C736A] dark:text-[#9DBCB0]">
-                            #{String(topic.id).padStart(2, '0')}
-                          </span>
-                        </div>
-
-                        <h2 className="font-editorial mt-2.5 text-lg font-bold leading-snug text-[#0B3B2B] dark:text-white">
-                          {copy.title}
-                        </h2>
-
-                        <p className="mt-2.5 text-sm leading-relaxed text-[#3C5249] dark:text-[#B5CBC2]">
-                          {copy.summary}
-                        </p>
-                      </div>
-
-                      <div className="mt-5 space-y-3 border-t border-[#E3ECE8] pt-3.5 dark:border-[#1B4234]">
-                        <div className="space-y-1 text-[11px] leading-relaxed text-[#5C736A] dark:text-[#9DBCB0]">
-                          <p className="inline-flex items-center gap-1 tabular-nums">
-                            <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>{topic.publishedDate}</span>
-                          </p>
-                          <p className="flex items-start gap-1">
-                            <FileText className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span className="line-clamp-2">
-                              {getLocalizedOfficialSource(
-                                topic.officialSource,
-                                language
-                              )}
-                            </span>
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onSelectTopicId(topic.id)}
-                          className="inline-flex min-h-[40px] w-full items-center justify-between rounded-full border border-[#0B3B2B] bg-[#F7F9FA] px-4 py-2 text-xs font-semibold text-[#0B3B2B] transition-colors hover:bg-[#0B3B2B] hover:text-white dark:border-[#D4AE5C] dark:bg-[#082017] dark:text-[#D4AE5C] dark:hover:bg-[#D4AE5C] dark:hover:text-[#061A13]"
-                        >
-                          <span>{labels.openTopic}</span>
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </article>
+                      {labels.browseTabs[tab]}
+                      {countSuffix}
+                    </button>
                   );
                 })}
               </div>
+
+              {browseTab !== 'media' && (
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-[#E3ECE8] pt-3 dark:border-[#1B4234]">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory('')}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                      selectedCategory === ''
+                        ? 'border-[#B8903E] bg-[#B8903E]/15 text-[#0B3B2B] dark:border-[#D4AE5C] dark:text-[#D4AE5C]'
+                        : 'border-[#DCE7E2] bg-[#FBFBF9] text-[#3C5249] hover:border-[#0B3B2B]/40 dark:border-[#1B4234] dark:bg-[#082017] dark:text-[#B5CBC2]'
+                    }`}
+                  >
+                    {ui.allTopicsFilter}
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() =>
+                        setSelectedCategory((prev) => (prev === cat ? '' : cat))
+                      }
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        selectedCategory === cat
+                          ? 'border-[#B8903E] bg-[#B8903E]/15 font-semibold text-[#0B3B2B] dark:border-[#D4AE5C] dark:text-[#D4AE5C]'
+                          : 'border-[#DCE7E2] bg-[#FBFBF9] text-[#3C5249] hover:border-[#0B3B2B]/40 dark:border-[#1B4234] dark:bg-[#082017] dark:text-[#B5CBC2]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Topics Grid */}
+            {browseTab !== 'media' &&
+              (filteredTopics.length === 0 ? (
+                <div className="rounded-2xl border border-[#D4E2DC] bg-white p-10 text-center text-sm text-[#3C5249] dark:border-[#1B4234] dark:bg-[#0C261D] dark:text-[#B5CBC2]">
+                  {ui.noResultsLabel}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {filteredTopics.map((topic) => {
+                    const copy = topic.translations[language];
+                    return (
+                      <article
+                        key={topic.id}
+                        className="flex flex-col justify-between rounded-2xl border border-[#D4E2DC] bg-white p-5 shadow-sm transition-all hover:border-[#0B3B2B]/55 dark:border-[#1B4234] dark:bg-[#0C261D] dark:hover:border-[#D4AE5C]/55"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#9A742B] dark:text-[#D4AE5C]">
+                              {topic.categoryLabel[language]}
+                            </span>
+                            <span className="tabular-nums font-semibold text-[#5C736A] dark:text-[#9DBCB0]">
+                              #{String(topic.id).padStart(2, '0')}
+                            </span>
+                          </div>
+
+                          <h2 className="font-editorial mt-2.5 text-lg font-bold leading-snug text-[#0B3B2B] dark:text-white">
+                            {copy.title}
+                          </h2>
+
+                          <p className="mt-2.5 text-sm leading-relaxed text-[#3C5249] dark:text-[#B5CBC2]">
+                            {copy.summary}
+                          </p>
+                        </div>
+
+                        <div className="mt-5 space-y-3 border-t border-[#E3ECE8] pt-3.5 dark:border-[#1B4234]">
+                          <div className="space-y-1 text-[11px] leading-relaxed text-[#5C736A] dark:text-[#9DBCB0]">
+                            <p className="inline-flex items-center gap-1 tabular-nums">
+                              <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{topic.publishedDate}</span>
+                            </p>
+                            <p className="flex items-start gap-1">
+                              <FileText className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span className="line-clamp-2">
+                                {getLocalizedOfficialSource(
+                                  topic.officialSource,
+                                  language
+                                )}
+                              </span>
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => onSelectTopicId(topic.id)}
+                            className="inline-flex min-h-[40px] w-full items-center justify-between rounded-full border border-[#0B3B2B] bg-[#F7F9FA] px-4 py-2 text-xs font-semibold text-[#0B3B2B] transition-colors hover:bg-[#0B3B2B] hover:text-white dark:border-[#D4AE5C] dark:bg-[#082017] dark:text-[#D4AE5C] dark:hover:bg-[#D4AE5C] dark:hover:text-[#061A13]"
+                          >
+                            <span>{labels.openTopic}</span>
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ))}
+
+            {/* Official Agency Media Bulletins & Publishing Governance */}
+            {browseTab !== 'topics' && (
+              <section
+                aria-labelledby="official-media-heading"
+                className="space-y-4 rounded-2xl border border-[#D4E2DC] bg-white p-6 shadow-sm dark:border-[#1B4234] dark:bg-[#0C261D]"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="max-w-3xl">
+                    <h2
+                      id="official-media-heading"
+                      className="scroll-mt-24 font-editorial text-xl font-bold text-[#0B3B2B] dark:text-white"
+                    >
+                      {labels.mediaHeading}
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#3C5249] dark:text-[#B5CBC2]">
+                      {labels.mediaSubtitle}
+                    </p>
+                  </div>
+                  <span className="tabular-nums rounded-full border border-[#C7D8D1] bg-[#F8FAFB] px-3 py-1 text-xs font-semibold text-[#0B3B2B] dark:border-[#245644] dark:bg-[#082017] dark:text-[#D4AE5C]">
+                    {filteredMedia.length} / {mediaRecords.length}
+                  </span>
+                </div>
+
+                <PublishSection
+                  language={language}
+                  activeRole={activeRole}
+                  onPublish={onPublishMedia}
+                />
+
+                <MediaSection
+                  items={filteredMedia}
+                  language={language}
+                  onHashtagClick={handleHashtagSelect}
+                  onOpenTopic={(id) => onSelectTopicId(id)}
+                />
+              </section>
             )}
 
             {/* Localized Key Prevention Pillars Summary */}

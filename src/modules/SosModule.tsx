@@ -20,6 +20,7 @@ interface SosModuleProps {
   activeRole?: UserRole;
   onNavigate: (route: RouteId) => void;
   onOpenSosModal: () => void;
+  onOpenAuthGate?: () => void;
 }
 
 const SOS_COPY: Record<
@@ -184,6 +185,7 @@ export const SosModule: React.FC<SosModuleProps> = ({
   activeRole = 'guest',
   onNavigate,
   onOpenSosModal,
+  onOpenAuthGate,
 }) => {
   const ui = UI_TRANSLATIONS[language];
   const sec = SECURITY_TRANSLATIONS[language];
@@ -462,10 +464,16 @@ export const SosModule: React.FC<SosModuleProps> = ({
               </p>
               <button
                 type="button"
-                onClick={() => onNavigate('settings')}
+                onClick={() =>
+                  activeRole !== 'applicant' && onOpenAuthGate
+                    ? onOpenAuthGate()
+                    : onNavigate('settings')
+                }
                 className="mt-3 inline-flex min-h-[38px] items-center justify-center rounded-full border border-[#0B3B2B] bg-[#F7F9FA] px-4 py-1.5 text-xs font-semibold text-[#0B3B2B] hover:bg-[#0B3B2B] hover:text-white dark:border-[#D4AE5C] dark:bg-[#082017] dark:text-[#D4AE5C]"
               >
-                {sec.feedbackLoginButton}
+                {activeRole === 'applicant'
+                  ? sec.authGate.openSettingsWorkspace
+                  : sec.feedbackLoginButton}
               </button>
             </section>
           </aside>

@@ -76,4 +76,7 @@ test('section and search filters locate awareness and legal topics cleanly', () 
 
   const byTopicNumber = filterTopics(ALL_TOPICS, 'uz', 'pasport', '');
   assert.ok(byTopicNumber.length >= 1);
+
+  const byHashtag = filterTopics(ALL_TOPICS, 'tg', '#1096', '');
+  assert.ok(byHashtag.length >= 1);
 });

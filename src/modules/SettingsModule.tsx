@@ -39,8 +39,10 @@ interface SettingsModuleProps {
   onRegisterOrdinary: (
     displayName: string,
     ageConfirmed: boolean,
-    contactHint?: string
-  ) => void;
+    contactHint?: string,
+    pin?: string,
+    autoLockMinutes?: AutoLockMinutes
+  ) => Promise<void> | void;
   onRegisterApplicant: (
     displayName: string,
     ageConfirmed: boolean,
@@ -56,6 +58,7 @@ interface SettingsModuleProps {
   ) => Promise<boolean>;
   onSignOut: () => void;
   onWipeAll: () => void;
+  onOpenPassportVerify?: () => void;
   onNavigate: (route: RouteId) => void;
   onSetTheme: (theme: ThemeMode) => void;
   onSetFontScale: (scale: FontScale) => void;
@@ -170,6 +173,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
   onSubmitConfidentialCase,
   onSignOut,
   onWipeAll,
+  onOpenPassportVerify,
   onNavigate,
   onSetTheme,
   onSetFontScale,
@@ -341,6 +345,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
             onSubmitConfidentialCase={onSubmitConfidentialCase}
             onSignOut={onSignOut}
             onWipeAll={onWipeAll}
+            onOpenPassportVerify={onOpenPassportVerify}
           />
 
           {/* Honest Browser vs Android-Native Security Architecture */}

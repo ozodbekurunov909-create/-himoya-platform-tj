@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "MediaBulletin": {
+      "title": "Verified Media Bulletin",
+      "description": "Shared verified safety, legal, and prevention bulletin published by a passport-verified user or authorized agency without exposing victim PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique document ID matching URL-safe alphanumeric pattern.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the verified publisher.",
+          "minLength": 6,
+          "maxLength": 128
+        },
+        "publishedAt": {
+          "type": "string",
+          "description": "Exact publication date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "source": {
+          "type": "string",
+          "description": "Official legal or institutional reference.",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "agencyName": {
+          "type": "string",
+          "description": "Publishing agency or verified contributor display label.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "locationText": {
+          "type": "string",
+          "description": "Region or city in Tajikistan.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "titleText": {
+          "type": "string",
+          "description": "Bulletin headline.",
+          "minLength": 6,
+          "maxLength": 200
+        },
+        "descriptionText": {
+          "type": "string",
+          "description": "Verified guidance body.",
+          "minLength": 12,
+          "maxLength": 2000
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Bounded list of up to 6 hashtags."
+        },
+        "attachmentName": {
+          "type": "string",
+          "description": "Optional selected file name.",
+          "maxLength": 180
+        },
+        "attachmentMime": {
+          "type": "string",
+          "description": "Optional selected file MIME type.",
+          "maxLength": 100
+        },
+        "attachmentSize": {
+          "type": "number",
+          "description": "Optional attachment byte size."
+        },
+        "victimPrivacyConfirmed": {
+          "type": "boolean",
+          "description": "Mandatory attestation confirming no victim identity or face is exposed."
+        }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "publishedAt",
+        "createdAt",
+        "source",
+        "agencyName",
+        "locationText",
+        "titleText",
+        "descriptionText",
+        "hashtags",
+        "victimPrivacyConfirmed"
+      ]
+    },
+    "UserPassportVerification": {
+      "title": "Private Passport Verification Record",
+      "description": "Owner-only PII-isolated verification attestation holding masked passport display and SHA-256 digest.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the document owner.",
+          "minLength": 6,
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Verified legal full name.",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "passportMasked": {
+          "type": "string",
+          "description": "Masked passport series and last digits (e.g., A1****78).",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "passportDigest": {
+          "type": "string",
+          "description": "64-character lowercase SHA-256 verification digest.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "isPassportVerified": {
+          "type": "boolean",
+          "description": "Verification active flag."
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Initial server timestamp when verified."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Latest server timestamp when verification record was updated."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "fullName",
+        "passportMasked",
+        "passportDigest",
+        "isPassportVerified",
+        "verifiedAt",
+        "updatedAt"
+      ]
+    },
+    "PushSubscription": {
+      "title": "Push Notification Device Registration",
+      "description": "FCM or Capacitor PushNotifications token registration scoped strictly to the owning user.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the subscriber.",
+          "minLength": 6,
+          "maxLength": 128
+        },
+        "token": {
+          "type": "string",
+          "description": "Device push registration token.",
+          "minLength": 10,
+          "maxLength": 512
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["android", "ios", "web"],
+          "description": "Client platform type."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["tg", "ru", "uz", "en"],
+          "description": "Preferred notification language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last refresh server timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "token",
+        "platform",
+        "language",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/media_bulletins/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/MediaBulletin"
+      },
+      "description": "Shared verified media and official bulletin feed readable by clients when victimPrivacyConfirmed is true."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserPassportVerification"
+      },
+      "description": "Owner-isolated private passport verification attestation (docId == 'verification')."
+    },
+    "/push_subscriptions/{subId}": {
+      "schema": {
+        "$ref": "#/entities/PushSubscription"
+      },
+      "description": "Owner-isolated device push token registrations for Android/Web notifications."
+    }
+  }
+}

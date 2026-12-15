@@ -1,5 +1,5 @@
 import React from 'react';
-import {RefreshCw, WifiOff, X} from 'lucide-react';
+import {RefreshCw, X} from 'lucide-react';
 import {PWA_TRANSLATIONS} from '../../i18n/pwaTranslations';
 import type {LanguageCode} from '../../types/domain';
 
@@ -20,25 +20,12 @@ export const PwaStatusBar: React.FC<PwaStatusBarProps> = ({
 }) => {
   const copy = PWA_TRANSLATIONS[language];
 
-  if (isOnline && !needRefresh) {
+  if (!isOnline || !needRefresh) {
     return null;
   }
 
   return (
     <div className="fixed right-4 bottom-4 left-4 z-40 flex flex-col gap-2 sm:right-auto sm:max-w-md">
-      {!isOnline && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-start gap-2.5 rounded-xl border border-[#F5B4BA]/40 bg-[#6B131A]/95 px-4 py-3 text-xs text-white shadow-xl backdrop-blur-sm"
-        >
-          <WifiOff
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#F8C4C8]"
-            aria-hidden="true"
-          />
-          <span className="leading-relaxed">{copy.offlineBannerText}</span>
-        </div>
-      )}
 
       {needRefresh && (
         <div

@@ -115,3 +115,16 @@ export function resolveInstallAvailability(params: {
   }
   return 'chrome-manual';
 }
+
+/**
+ * Determines whether the client currently reports online connectivity,
+ * defaulting to true when navigator is unavailable outside browser contexts.
+ */
+export function resolveOnlineGuardState(
+  navigatorOnline: boolean | undefined
+): boolean {
+  if (typeof navigatorOnline !== 'boolean') {
+    return true;
+  }
+  return navigatorOnline;
+}

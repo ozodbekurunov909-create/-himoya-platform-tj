@@ -14,15 +14,50 @@ interface SwFetchEvent extends SwExtendableEvent {
   respondWith(response: Promise<Response> | Response): void;
 }
 
+interface SwPushEvent extends SwExtendableEvent {
+  readonly data: {
+    json?: () => unknown;
+    text?: () => string;
+  } | null;
+}
+
+interface SwNotificationClickEvent extends SwExtendableEvent {
+  readonly notification: {
+    close(): void;
+    data?: {url?: string};
+  };
+}
+
+interface SwWindowClient {
+  url: string;
+  focus(): Promise<unknown>;
+  navigate?(url: string): Promise<unknown>;
+}
+
 interface SwScope {
   __WB_MANIFEST: Array<ManifestEntry | string>;
   location: Location;
   registration: {
     scope: string;
+    showNotification(
+      title: string,
+      options?: {
+        body?: string;
+        icon?: string;
+        badge?: string;
+        tag?: string;
+        data?: {url?: string};
+      }
+    ): Promise<void>;
   };
   skipWaiting(): Promise<void>;
   clients: {
     claim(): Promise<void>;
+    matchAll(options?: {
+      type?: 'window';
+      includeUncontrolled?: boolean;
+    }): Promise<SwWindowClient[]>;
+    openWindow(url: string): Promise<SwWindowClient | null>;
   };
   addEventListener(
     type: 'install' | 'activate',
@@ -35,6 +70,14 @@ interface SwScope {
   addEventListener(
     type: 'message',
     listener: (event: MessageEvent) => void
+  ): void;
+  addEventListener(
+    type: 'push',
+    listener: (event: SwPushEvent) => void
+  ): void;
+  addEventListener(
+    type: 'notificationclick',
+    listener: (event: SwNotificationClickEvent) => void
   ): void;
 }
 
@@ -269,4 +312,70 @@ sw.addEventListener('fetch', (event) => {
       })()
     );
   }
+});
+
+sw.addEventListener('push', (event) => {
+  const base = getBasePathname();
+  let title = 'ҲИМОЯ — Огоҳиномаи расмӣ';
+  let body = 'Маводи нави тасдиқшуда дар платформаи «ҲИМОЯ» нашр шуд.';
+  let tag = 'himoya-push-alert';
+  let targetUrl = `${base}#/awareness`;
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json?.() as {
+        notification?: {title?: string; body?: string; tag?: string};
+        data?: {url?: string};
+        title?: string;
+        body?: string;
+        tag?: string;
+      };
+      title = parsed?.notification?.title || parsed?.title || title;
+      body = parsed?.notification?.body || parsed?.body || body;
+      tag = parsed?.notification?.tag || parsed?.tag || tag;
+      if (parsed?.data?.url) {
+        targetUrl = parsed.data.url;
+      }
+    } catch {
+      const rawText = event.data.text?.();
+      if (rawText && rawText.trim()) {
+        body = rawText.trim();
+      }
+    }
+  }
+
+  event.waitUntil(
+    sw.registration.showNotification(title, {
+      body,
+      icon: `${base}pwa-192x192.png`,
+      badge: `${base}pwa-192x192.png`,
+      tag,
+      data: {url: targetUrl},
+    })
+  );
+});
+
+sw.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const base = getBasePathname();
+  const destination = event.notification.data?.url || `${base}#/awareness`;
+
+  event.waitUntil(
+    (async () => {
+      const windowClients = await sw.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          await client.focus();
+          if (typeof client.navigate === 'function') {
+            await client.navigate(destination).catch(() => {});
+          }
+          return;
+        }
+      }
+      await sw.clients.openWindow(destination);
+    })()
+  );
 });

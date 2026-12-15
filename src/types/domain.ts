@@ -142,6 +142,11 @@ export interface AuthProfile {
   biometricEnabled: boolean;
   biometricCredentialId?: string;
   autoLockMinutes: AutoLockMinutes;
+  isPassportVerified?: boolean;
+  passportFullName?: string;
+  passportMasked?: string;
+  passportDigest?: string;
+  passportVerifiedAt?: string;
 }
 
 export interface PublicFeedbackItem {

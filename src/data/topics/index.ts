@@ -43,7 +43,12 @@ export function filterTopics(
   query: string,
   selectedCategory: string
 ): EducationalTopic[] {
-  const normalizedQuery = query.trim().toLowerCase();
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((token) => token.replace(/^#+/, ''))
+    .filter(Boolean);
 
   return topics.filter((topic) => {
     const category = topic.categoryLabel[language];
@@ -51,7 +56,7 @@ export function filterTopics(
       return false;
     }
 
-    if (!normalizedQuery) {
+    if (tokens.length === 0) {
       return true;
     }
 
@@ -74,6 +79,6 @@ export function filterTopics(
       .join(' ')
       .toLowerCase();
 
-    return haystack.includes(normalizedQuery);
+    return tokens.every((token) => haystack.includes(token));
   });
 }

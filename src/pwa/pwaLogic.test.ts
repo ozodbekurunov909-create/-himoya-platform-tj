@@ -4,6 +4,7 @@ import {
   classifyNavigationTarget,
   normalizeBasePath,
   resolveInstallAvailability,
+  resolveOnlineGuardState,
   shouldNeverCacheUrl,
 } from './pwaLogic.ts';
 
@@ -84,4 +85,10 @@ test('resolveInstallAvailability never promotes fake prompt when unavailable', (
     }),
     'chrome-manual'
   );
+});
+
+test('resolveOnlineGuardState enforces online-only mode accurately', () => {
+  assert.equal(resolveOnlineGuardState(true), true);
+  assert.equal(resolveOnlineGuardState(false), false);
+  assert.equal(resolveOnlineGuardState(undefined), true);
 });

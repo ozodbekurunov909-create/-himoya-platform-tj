@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedPublisher(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)/private/verification) &&
+        get(/databases/$(database)/documents/users/$(uid)/private/verification).data.isPassportVerified == true;
+    }
+
+    function isValidVerification(data, userId) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'fullName',
+        'passportMasked',
+        'passportDigest',
+        'isPassportVerified',
+        'verifiedAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid',
+        'fullName',
+        'passportMasked',
+        'passportDigest',
+        'isPassportVerified',
+        'verifiedAt',
+        'updatedAt'
+      ]) &&
+      data.ownerUid is string &&
+      data.ownerUid == userId &&
+      data.fullName is string &&
+      data.fullName.size() >= 4 &&
+      data.fullName.size() <= 120 &&
+      data.passportMasked is string &&
+      data.passportMasked.size() >= 4 &&
+      data.passportMasked.size() <= 24 &&
+      data.passportDigest is string &&
+      data.passportDigest.size() == 64 &&
+      data.passportDigest.matches('^[a-f0-9]{64}$') &&
+      data.isPassportVerified is bool &&
+      data.isPassportVerified == true &&
+      data.verifiedAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMediaBulletin(data, recordId) {
+      return data.keys().hasAll([
+        'id',
+        'authorUid',
+        'publishedAt',
+        'createdAt',
+        'source',
+        'agencyName',
+        'locationText',
+        'titleText',
+        'descriptionText',
+        'hashtags',
+        'victimPrivacyConfirmed'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'authorUid',
+        'publishedAt',
+        'createdAt',
+        'source',
+        'agencyName',
+        'locationText',
+        'titleText',
+        'descriptionText',
+        'hashtags',
+        'attachmentName',
+        'attachmentMime',
+        'attachmentSize',
+        'victimPrivacyConfirmed'
+      ]) &&
+      data.id is string &&
+      data.id == recordId &&
+      data.authorUid is string &&
+      data.authorUid == request.auth.uid &&
+      data.publishedAt is string &&
+      data.publishedAt.size() == 10 &&
+      data.publishedAt.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+      data.createdAt is timestamp &&
+      data.createdAt == request.time &&
+      data.source is string &&
+      data.source.size() >= 6 &&
+      data.source.size() <= 240 &&
+      data.agencyName is string &&
+      data.agencyName.size() >= 3 &&
+      data.agencyName.size() <= 160 &&
+      data.locationText is string &&
+      data.locationText.size() >= 2 &&
+      data.locationText.size() <= 120 &&
+      data.titleText is string &&
+      data.titleText.size() >= 6 &&
+      data.titleText.size() <= 200 &&
+      data.descriptionText is string &&
+      data.descriptionText.size() >= 12 &&
+      data.descriptionText.size() <= 2000 &&
+      data.hashtags is list &&
+      data.hashtags.size() >= 1 &&
+      data.hashtags.size() <= 6 &&
+      data.hashtags[0] is string &&
+      (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 180)) &&
+      (!('attachmentMime' in data) || (data.attachmentMime is string && data.attachmentMime.size() <= 100)) &&
+      (!('attachmentSize' in data) || (data.attachmentSize is int && data.attachmentSize >= 0 && data.attachmentSize <= 26214400)) &&
+      data.victimPrivacyConfirmed is bool &&
+      data.victimPrivacyConfirmed == true;
+    }
+
+    function isValidPushSubscription(data) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'token',
+        'platform',
+        'language',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid',
+        'token',
+        'platform',
+        'language',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerUid is string &&
+      data.ownerUid == request.auth.uid &&
+      data.token is string &&
+      data.token.size() >= 10 &&
+      data.token.size() <= 512 &&
+      data.platform is string &&
+      data.platform in ['android', 'ios', 'web'] &&
+      data.language is string &&
+      data.language in ['tg', 'ru', 'uz', 'en'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Startup connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Isolated private user passport verification record (Owner only)
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && docId == 'verification' && isOwner(userId) && isEmailVerified();
+      allow list: if isOwner(userId) && isEmailVerified() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isValidId(userId) &&
+        docId == 'verification' &&
+        isOwner(userId) &&
+        isEmailVerified() &&
+        isValidVerification(incoming(), userId) &&
+        incoming().verifiedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        docId == 'verification' &&
+        isOwner(userId) &&
+        isEmailVerified() &&
+        isValidVerification(incoming(), userId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().verifiedAt == existing().verifiedAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'passportMasked',
+          'passportDigest',
+          'isPassportVerified',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && docId == 'verification' && isOwner(userId) && isEmailVerified();
+    }
+
+    // Shared verified awareness & media bulletins feed
+    match /media_bulletins/{recordId} {
+      allow get: if isValidId(recordId) && resource.data.victimPrivacyConfirmed == true;
+      allow list: if resource.data.victimPrivacyConfirmed == true;
+      allow create: if isSignedIn() &&
+        isEmailVerified() &&
+        isValidId(recordId) &&
+        isValidMediaBulletin(incoming(), recordId) &&
+        isVerifiedPublisher(request.auth.uid);
+      allow update: if false;
+      allow delete: if isSignedIn() &&
+        isEmailVerified() &&
+        isValidId(recordId) &&
+        existing().authorUid == request.auth.uid;
+    }
+
+    // Device push notification subscriptions (Owner only)
+    match /push_subscriptions/{subId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(subId) && resource.data.ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && isEmailVerified() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isEmailVerified() &&
+        isValidId(subId) &&
+        isValidPushSubscription(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isEmailVerified() &&
+        isValidId(subId) &&
+        existing().ownerUid == request.auth.uid &&
+        isValidPushSubscription(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['token', 'platform', 'language', 'updatedAt']);
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(subId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

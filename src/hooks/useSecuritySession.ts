@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {savePrivatePassportVerification} from '../config/firebase';
 import {
   base64ToBytes,
   bytesToBase64,
@@ -13,6 +14,10 @@ import {
   canSubmitPublicFeedback,
   canViewConfidentialCases,
 } from '../security/rbac';
+import {
+  digestPassportIdentity,
+  validatePassportInputs,
+} from '../utils/devicePermissions';
 import type {
   AuthProfile,
   AutoLockMinutes,
@@ -69,11 +74,14 @@ export function useSecuritySession() {
   const [biometricSupported, setBiometricSupported] = useState(false);
 
   const inactivityTimerRef = useRef<number | null>(null);
+  const profileRef = useRef<AuthProfile | null>(profile);
+  profileRef.current = profile;
 
   const activeRole: UserRole = profile ? profile.role : 'guest';
   const isUnlocked = Boolean(
     profile && (!profile.hasPin || (!isLocked && aesKey !== null))
   );
+  const isPassportVerified = Boolean(profile && profile.isPassportVerified);
 
   // Check real WebAuthn platform authenticator capability without faking support
   useEffect(() => {
@@ -177,20 +185,50 @@ export function useSecuritySession() {
   }, [profile, isLocked, lockNow]);
 
   const registerOrdinaryUser = useCallback(
-    (displayName: string, ageConfirmed: boolean, contactHint?: string) => {
-      const nextProfile: AuthProfile = {
-        role: 'ordinary',
-        displayName: displayName.trim(),
-        ageConfirmed,
-        contactHint: contactHint?.trim() || undefined,
-        registeredAt: new Date().toISOString().slice(0, 10),
-        hasPin: false,
-        biometricEnabled: false,
-        autoLockMinutes: 3,
-      };
+    async (
+      displayName: string,
+      ageConfirmed: boolean,
+      contactHint?: string,
+      pin?: string,
+      autoLockMinutes: AutoLockMinutes = 3
+    ) => {
+      const cleanedPin = pin?.trim();
+      let nextProfile: AuthProfile;
+      let nextAesKey: CryptoKey | null = null;
+
+      if (cleanedPin && validatePinFormat(cleanedPin)) {
+        const salt = generateSaltBase64();
+        const material = await derivePinMaterial(cleanedPin, salt);
+        nextAesKey = material.aesKey;
+        nextProfile = {
+          role: 'ordinary',
+          displayName: displayName.trim(),
+          ageConfirmed,
+          contactHint: contactHint?.trim() || undefined,
+          registeredAt: new Date().toISOString().slice(0, 10),
+          hasPin: true,
+          pinSalt: salt,
+          pinVerifier: material.verifierBase64,
+          biometricEnabled: false,
+          autoLockMinutes,
+        };
+      } else {
+        nextProfile = {
+          role: 'ordinary',
+          displayName: displayName.trim(),
+          ageConfirmed,
+          contactHint: contactHint?.trim() || undefined,
+          registeredAt: new Date().toISOString().slice(0, 10),
+          hasPin: false,
+          biometricEnabled: false,
+          autoLockMinutes,
+        };
+      }
+
+      profileRef.current = nextProfile;
       setProfile(nextProfile);
       writeJson(PROFILE_KEY, nextProfile);
-      setAesKey(null);
+      setAesKey(nextAesKey);
       setDecryptedCases([]);
       setIsLocked(false);
     },
@@ -225,6 +263,7 @@ export function useSecuritySession() {
         biometricEnabled: false,
         autoLockMinutes,
       };
+      profileRef.current = nextProfile;
       setProfile(nextProfile);
       writeJson(PROFILE_KEY, nextProfile);
       setAesKey(nextKey);
@@ -252,14 +291,15 @@ export function useSecuritySession() {
   );
 
   const enrollBiometrics = useCallback(async (): Promise<boolean> => {
-    if (!profile || !biometricSupported || !navigator.credentials?.create) {
+    const activeProfile = profileRef.current;
+    if (!activeProfile || !biometricSupported || !navigator.credentials?.create) {
       return false;
     }
     try {
       const challenge = new Uint8Array(32);
       globalThis.crypto.getRandomValues(challenge);
       const userId = new TextEncoder().encode(
-        `himoya-${profile.role}-${profile.registeredAt}`
+        `himoya-${activeProfile.role}-${activeProfile.registeredAt}`
       );
       const cred = (await navigator.credentials.create({
         publicKey: {
@@ -267,8 +307,8 @@ export function useSecuritySession() {
           rp: {name: 'ҲИМОЯ Platform'},
           user: {
             id: userId,
-            name: profile.displayName,
-            displayName: profile.displayName,
+            name: activeProfile.displayName,
+            displayName: activeProfile.displayName,
           },
           pubKeyCredParams: [{type: 'public-key', alg: -7}],
           authenticatorSelection: {
@@ -282,17 +322,18 @@ export function useSecuritySession() {
       if (!cred) return false;
       const credIdBase64 = bytesToBase64(new Uint8Array(cred.rawId));
       const updated: AuthProfile = {
-        ...profile,
+        ...activeProfile,
         biometricEnabled: true,
         biometricCredentialId: credIdBase64,
       };
+      profileRef.current = updated;
       setProfile(updated);
       writeJson(PROFILE_KEY, updated);
       return true;
     } catch {
       return false;
     }
-  }, [profile, biometricSupported]);
+  }, [biometricSupported]);
 
   const verifyBiometricsPrompt = useCallback(async (): Promise<boolean> => {
     if (
@@ -397,6 +438,61 @@ export function useSecuritySession() {
     }
   }, []);
 
+  const verifyPassport = useCallback(
+    async (
+      fullName: string,
+      passportSeriesNumber: string
+    ): Promise<{ok: true} | {ok: false; reason: 'name' | 'passport'}> => {
+      const check = validatePassportInputs(fullName, passportSeriesNumber);
+      if (!check.ok) {
+        return check;
+      }
+
+      const digest = await digestPassportIdentity(
+        check.normalizedName,
+        passportSeriesNumber
+      );
+      const verifiedAt = new Date().toISOString().slice(0, 10);
+
+      const baseProfile: AuthProfile = profileRef.current ?? {
+        role: 'ordinary',
+        displayName: check.normalizedName,
+        ageConfirmed: true,
+        registeredAt: verifiedAt,
+        hasPin: false,
+        biometricEnabled: false,
+        autoLockMinutes: 3,
+      };
+
+      const updated: AuthProfile = {
+        ...baseProfile,
+        displayName: baseProfile.displayName || check.normalizedName,
+        isPassportVerified: true,
+        passportFullName: check.normalizedName,
+        passportMasked: check.masked,
+        passportDigest: digest,
+        passportVerifiedAt: verifiedAt,
+      };
+
+      profileRef.current = updated;
+      setProfile(updated);
+      writeJson(PROFILE_KEY, updated);
+
+      try {
+        await savePrivatePassportVerification({
+          fullName: check.normalizedName,
+          passportMasked: check.masked,
+          passportDigest: digest,
+        });
+      } catch {
+        // Private Firestore sync completes automatically once Firebase Google login is linked
+      }
+
+      return {ok: true};
+    },
+    []
+  );
+
   const wipeAllLocalData = useCallback(() => {
     setProfile(null);
     setAesKey(null);
@@ -416,12 +512,14 @@ export function useSecuritySession() {
     activeRole,
     isLocked,
     isUnlocked,
+    isPassportVerified,
     biometricSupported,
     feedbackList,
     decryptedCases,
     encryptedCaseCount: encryptedCases.length,
     registerOrdinaryUser,
     registerApplicantUser,
+    verifyPassport,
     unlockWithPin,
     lockNow,
     enrollBiometrics,

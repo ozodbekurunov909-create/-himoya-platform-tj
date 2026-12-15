@@ -1,5 +1,6 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
+  Bell,
   CheckCircle2,
   Clock,
   Fingerprint,
@@ -12,12 +13,20 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
+import {PWA_TRANSLATIONS} from '../../i18n/pwaTranslations';
 import {SECURITY_TRANSLATIONS} from '../../i18n/securityTranslations';
 import {validatePinFormat} from '../../security/crypto';
 import {
   canViewConfidentialCases,
-  isPassportVerificationEnabled,
+  isUserPassportVerified,
 } from '../../security/rbac';
+import {
+  getDeviceNotificationPermissionState,
+  getNotificationPermissionState,
+  initHimoyaNotifications,
+  sendInstantNotification,
+  type NotificationStatusState,
+} from '../../utils/notifications';
 import type {
   AuthProfile,
   AutoLockMinutes,
@@ -37,8 +46,10 @@ interface AccessPortalPanelProps {
   onRegisterOrdinary: (
     displayName: string,
     ageConfirmed: boolean,
-    contactHint?: string
-  ) => void;
+    contactHint?: string,
+    pin?: string,
+    autoLockMinutes?: AutoLockMinutes
+  ) => Promise<void> | void;
   onRegisterApplicant: (
     displayName: string,
     ageConfirmed: boolean,
@@ -54,7 +65,68 @@ interface AccessPortalPanelProps {
   ) => Promise<boolean>;
   onSignOut: () => void;
   onWipeAll: () => void;
+  onOpenPassportVerify?: () => void;
 }
+
+const PROFILE_STATUS_COPY: Record<
+  LanguageCode,
+  {
+    pinLabel: string;
+    pinEnabled: string;
+    pinDisabled: string;
+    bioLabel: string;
+    bioEnabled: string;
+    bioDisabled: string;
+    passportLabel: string;
+    passportPending: string;
+    passportActive: string;
+  }
+> = {
+  tg: {
+    pinLabel: 'PIN-код',
+    pinEnabled: 'Фаъол (PBKDF2)',
+    pinDisabled: 'Насб нашудааст',
+    bioLabel: 'Биометрия',
+    bioEnabled: 'Фаъол',
+    bioDisabled: 'Хомӯш',
+    passportLabel: 'Шиноснома / Гувоҳнома',
+    passportPending: 'То пайвасти сервери расмӣ маҳдуд аст',
+    passportActive: 'Тасдиқшуда',
+  },
+  ru: {
+    pinLabel: 'PIN-код',
+    pinEnabled: 'Включён (PBKDF2)',
+    pinDisabled: 'Не задан',
+    bioLabel: 'Биометрия',
+    bioEnabled: 'Активна',
+    bioDisabled: 'Отключена',
+    passportLabel: 'Паспорт / Удостоверение',
+    passportPending: 'Отключена до официального сервера',
+    passportActive: 'Подтверждён',
+  },
+  uz: {
+    pinLabel: 'PIN-kod',
+    pinEnabled: 'Yoqilgan (PBKDF2)',
+    pinDisabled: 'O‘rnatilmagan',
+    bioLabel: 'Biometriya',
+    bioEnabled: 'Faol',
+    bioDisabled: 'O‘chiq',
+    passportLabel: 'Pasport / Guvohnoma',
+    passportPending: 'Rasmiy server ulangungacha cheklangan',
+    passportActive: 'Tasdiqlangan',
+  },
+  en: {
+    pinLabel: 'PIN Lock',
+    pinEnabled: 'Active (PBKDF2)',
+    pinDisabled: 'Not set',
+    bioLabel: 'Biometrics',
+    bioEnabled: 'Active',
+    bioDisabled: 'Off',
+    passportLabel: 'Passport / ID',
+    passportPending: 'Pending lawful backend connection',
+    passportActive: 'Verified',
+  },
+};
 
 export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
   language,
@@ -71,9 +143,28 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
   onSubmitConfidentialCase,
   onSignOut,
   onWipeAll,
+  onOpenPassportVerify,
 }) => {
   const sec = SECURITY_TRANSLATIONS[language];
-  const passportReady = isPassportVerificationEnabled(false);
+  const notifCopy = PWA_TRANSLATIONS[language].notifications;
+  const passportReady = isUserPassportVerified(profile);
+
+  const [notifStatus, setNotifStatus] = useState<NotificationStatusState>(
+    getNotificationPermissionState
+  );
+  const [notifFeedback, setNotifFeedback] = useState<'sent' | 'blocked' | null>(
+    null
+  );
+
+  useEffect(() => {
+    let active = true;
+    void getDeviceNotificationPermissionState().then((state) => {
+      if (active) setNotifStatus(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, [profile]);
 
   const [selectedFlow, setSelectedFlow] = useState<'ordinary' | 'applicant'>(
     activeRole === 'applicant' ? 'applicant' : 'ordinary'
@@ -99,6 +190,26 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
 
   const [bioError, setBioError] = useState<string | null>(null);
 
+  const handleEnableProfileNotifications = async () => {
+    setNotifFeedback(null);
+    const ok = await initHimoyaNotifications({
+      requestPermission: true,
+      language,
+    });
+    const latest = await getDeviceNotificationPermissionState();
+    setNotifStatus(latest);
+    if (ok) {
+      const dispatched = await sendInstantNotification(
+        notifCopy.testTitle,
+        notifCopy.testBody,
+        {tag: 'himoya-profile-test-notification'}
+      );
+      setNotifFeedback(dispatched ? 'sent' : 'blocked');
+    } else {
+      setNotifFeedback('blocked');
+    }
+  };
+
   const handleRegisterSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setRegError(null);
@@ -113,10 +224,15 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
     }
 
     if (selectedFlow === 'ordinary') {
-      onRegisterOrdinary(nameInput, ageConfirmed, contactHint);
-      setNameInput('');
-      setContactHint('');
-      setAgeConfirmed(false);
+      setRegBusy(true);
+      try {
+        await onRegisterOrdinary(nameInput, ageConfirmed, contactHint);
+        setNameInput('');
+        setContactHint('');
+        setAgeConfirmed(false);
+      } finally {
+        setRegBusy(false);
+      }
       return;
     }
 
@@ -243,7 +359,7 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
         {profile ? (
           <div className="mt-5 space-y-5 border-t border-[#E3ECE8] pt-5 dark:border-[#1B4234]">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DCE7E2] bg-[#F7F9FA] p-4 dark:border-[#1B4234] dark:bg-[#082017]">
-              <div>
+              <div className="space-y-2">
                 <p className="text-xs font-bold tracking-wider text-[#9A742B] uppercase dark:text-[#D4AE5C]">
                   {profile.role === 'applicant'
                     ? sec.roleApplicantTitle
@@ -252,12 +368,51 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
                 <p className="font-editorial mt-0.5 text-lg font-bold text-[#0B3B2B] dark:text-white">
                   {profile.displayName}
                 </p>
-                <p className="mt-1 text-xs text-[#5C736A] dark:text-[#9DBCB0]">
+                <p className="text-xs text-[#5C736A] dark:text-[#9DBCB0]">
                   {profile.role === 'applicant'
                     ? sec.roleApplicantBadge
                     : sec.roleOrdinaryBadge}{' '}
                   · {profile.registeredAt}
                 </p>
+                <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                  <span className="rounded-md border border-[#C7D8D1] bg-white px-2.5 py-0.5 text-[#3C5249] dark:border-[#245644] dark:bg-[#0C261D] dark:text-[#B5CBC2]">
+                    {PROFILE_STATUS_COPY[language].pinLabel}:{' '}
+                    <strong className="text-[#0B3B2B] dark:text-[#EDF4F1]">
+                      {profile.hasPin
+                        ? PROFILE_STATUS_COPY[language].pinEnabled
+                        : PROFILE_STATUS_COPY[language].pinDisabled}
+                    </strong>
+                  </span>
+                  <span className="rounded-md border border-[#C7D8D1] bg-white px-2.5 py-0.5 text-[#3C5249] dark:border-[#245644] dark:bg-[#0C261D] dark:text-[#B5CBC2]">
+                    {PROFILE_STATUS_COPY[language].bioLabel}:{' '}
+                    <strong className="text-[#0B3B2B] dark:text-[#EDF4F1]">
+                      {profile.biometricEnabled
+                        ? PROFILE_STATUS_COPY[language].bioEnabled
+                        : PROFILE_STATUS_COPY[language].bioDisabled}
+                    </strong>
+                  </span>
+                  <span className="rounded-md border border-[#B8903E]/40 bg-[#FFFDF5] px-2.5 py-0.5 text-[#5C736A] dark:border-[#D4AE5C]/40 dark:bg-[#10291F] dark:text-[#CBE0D7]">
+                    {PROFILE_STATUS_COPY[language].passportLabel}:{' '}
+                    <strong className="text-[#8F6A23] dark:text-[#D4AE5C]">
+                      {passportReady
+                        ? `${PROFILE_STATUS_COPY[language].passportActive}${
+                            profile.passportMasked
+                              ? ` (${profile.passportMasked})`
+                              : ''
+                          }`
+                        : PROFILE_STATUS_COPY[language].passportPending}
+                    </strong>
+                    {!passportReady && onOpenPassportVerify && (
+                      <button
+                        type="button"
+                        onClick={onOpenPassportVerify}
+                        className="ml-2 font-bold text-[#0B3B2B] underline hover:opacity-80 dark:text-[#F4DC96]"
+                      >
+                        +
+                      </button>
+                    )}
+                  </span>
+                </div>
               </div>
 
               <button
@@ -286,8 +441,8 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
               </div>
             )}
 
-            {/* Applicant Session Controls: Auto-Lock & Biometric WebAuthn */}
-            {profile.role === 'applicant' && (
+            {/* Session Controls: Auto-Lock & Biometric WebAuthn when PIN protection is active */}
+            {profile.hasPin && (
               <div className="rounded-xl border border-[#DCE7E2] bg-[#FBFBF9] p-4 dark:border-[#1B4234] dark:bg-[#082017]">
                 <h3 className="flex items-center gap-2 text-xs font-bold text-[#0B3B2B] dark:text-[#D4AE5C]">
                   <KeyRound className="h-4 w-4" aria-hidden="true" />
@@ -357,6 +512,54 @@ export const AccessPortalPanel: React.FC<AccessPortalPanelProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Profile Device Notification Activation & Test */}
+            <div className="rounded-xl border border-[#DCE7E2] bg-[#FBFBF9] p-4 dark:border-[#1B4234] dark:bg-[#082017]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-xs font-bold text-[#0B3B2B] dark:text-[#D4AE5C]">
+                  <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{notifCopy.sectionTitle}</span>
+                </p>
+                <span className="rounded-full border border-[#C7D8D1] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C736A] dark:border-[#245644] dark:bg-[#0C261D] dark:text-[#9DBCB0]">
+                  {notifStatus === 'granted'
+                    ? notifCopy.statusGranted
+                    : notifStatus === 'denied'
+                      ? notifCopy.statusDenied
+                      : notifStatus === 'default'
+                        ? notifCopy.statusDefault
+                        : notifCopy.statusUnsupported}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#3C5249] dark:text-[#B5CBC2]">
+                {notifCopy.sectionDesc}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void handleEnableProfileNotifications()}
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full bg-[#0B3B2B] px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#082B1F] dark:bg-[#D4AE5C] dark:text-[#061A13]"
+                >
+                  <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{notifCopy.buttonLabel}</span>
+                </button>
+                {notifFeedback === 'sent' && (
+                  <span
+                    role="status"
+                    className="text-xs font-semibold text-[#0B3B2B] dark:text-[#AEE6CF]"
+                  >
+                    {notifCopy.sentFeedback}
+                  </span>
+                )}
+                {notifFeedback === 'blocked' && (
+                  <span
+                    role="status"
+                    className="text-xs font-medium text-[#8C161D] dark:text-[#F5B4BA]"
+                  >
+                    {notifCopy.blockedFeedback}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
         ) : (
           <div className="mt-6 space-y-5 border-t border-[#E3ECE8] pt-5 dark:border-[#1B4234]">

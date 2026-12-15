@@ -25,6 +25,8 @@ export interface UiDictionary {
   sosHeaderButton: string;
   backToHome: string;
   searchPlaceholder: string;
+  searchAriaLabel: string;
+  clearSearchLabel: string;
   allTopicsFilter: string;
   resultsCountLabel: string;
   noResultsLabel: string;
@@ -106,7 +108,9 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiDictionary> = {
     languageSelectorLabel: 'Интихоби забон',
     sosHeaderButton: 'Алоқаи фаврӣ',
     backToHome: 'Бозгашт ба саҳифаи асосӣ',
-    searchPlaceholder: 'Ҷустуҷӯи мавзӯъ, қонун ё мақоми расмӣ...',
+    searchPlaceholder: 'Ҷустуҷӯи мавзӯъ, қонун, мақоми расмӣ ё #тег...',
+    searchAriaLabel: 'Ҷустуҷӯ',
+    clearSearchLabel: 'Тоза кардани ҷустуҷӯ',
     allTopicsFilter: 'Ҳамаи мавзӯъҳо',
     resultsCountLabel: 'Мавзӯъҳои дастрас',
     noResultsLabel: 'Мувофиқи дархости шумо мавзӯъ ёфт нашуд.',
@@ -234,7 +238,9 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiDictionary> = {
     languageSelectorLabel: 'Выбор языка',
     sosHeaderButton: 'Экстренная связь',
     backToHome: 'Вернуться на главную',
-    searchPlaceholder: 'Поиск темы, закона или официального органа...',
+    searchPlaceholder: 'Поиск темы, закона, ведомства или #тега...',
+    searchAriaLabel: 'Поиск',
+    clearSearchLabel: 'Очистить поиск',
     allTopicsFilter: 'Все темы',
     resultsCountLabel: 'Доступно материалов',
     noResultsLabel: 'По вашему запросу материалы не найдены.',
@@ -363,7 +369,9 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiDictionary> = {
     languageSelectorLabel: 'Tilni tanlash',
     sosHeaderButton: 'Tezkor aloqa',
     backToHome: 'Bosh sahifaga qaytish',
-    searchPlaceholder: 'Mavzu, qonun yoki rasmiy idorani qidirish...',
+    searchPlaceholder: 'Mavzu, qonun, idora yoki #heshtegni qidirish...',
+    searchAriaLabel: 'Qidiruv',
+    clearSearchLabel: 'Tozalash',
     allTopicsFilter: 'Barcha mavzular',
     resultsCountLabel: 'Mavjud mavzular',
     noResultsLabel: 'So‘rovingiz bo‘yicha mavzu topilmadi.',
@@ -493,7 +501,9 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiDictionary> = {
     languageSelectorLabel: 'Select language',
     sosHeaderButton: 'Emergency Help',
     backToHome: 'Back to Home',
-    searchPlaceholder: 'Search topic, law, or official authority...',
+    searchPlaceholder: 'Search topic, law, authority, or #tag...',
+    searchAriaLabel: 'Search',
+    clearSearchLabel: 'Clear search',
     allTopicsFilter: 'All topics',
     resultsCountLabel: 'Available topics',
     noResultsLabel: 'No topics matched your search.',

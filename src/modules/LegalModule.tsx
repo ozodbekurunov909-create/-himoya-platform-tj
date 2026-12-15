@@ -5,9 +5,9 @@ import {
   BookOpen,
   Calendar,
   Scale,
-  Search,
 } from 'lucide-react';
 import {Breadcrumbs} from '../components/ui/Breadcrumbs';
+import {SearchBar} from '../components/ui/SearchBar';
 import {TopicDetailPanel} from '../components/topics/TopicDetailPanel';
 import {getLocalizedOfficialSource} from '../data/officialSources';
 import {
@@ -36,6 +36,7 @@ interface LegalModuleProps {
   onSelectTopicId: (id: number | null) => void;
   onChangeLanguage: (lang: LanguageCode) => void;
   onNavigate: (route: RouteId) => void;
+  onOpenAuthGate?: () => void;
 }
 
 const LEGAL_COPY: Record<
@@ -179,6 +180,7 @@ export const LegalModule: React.FC<LegalModuleProps> = ({
   onSelectTopicId,
   onChangeLanguage,
   onNavigate,
+  onOpenAuthGate,
 }) => {
   const ui = UI_TRANSLATIONS[language];
   const copy = LEGAL_COPY[language];
@@ -308,7 +310,9 @@ export const LegalModule: React.FC<LegalModuleProps> = ({
             activeRole={activeRole}
             feedbackItems={feedbackItems}
             onSubmitFeedback={onSubmitFeedback}
-            onGoToAccessPortal={() => onNavigate('settings')}
+            onGoToAccessPortal={() =>
+              onOpenAuthGate ? onOpenAuthGate() : onNavigate('settings')
+            }
             onChangeLanguage={onChangeLanguage}
             onBackToList={() => onSelectTopicId(null)}
             onSelectTopicId={(id) => onSelectTopicId(id)}
@@ -321,20 +325,13 @@ export const LegalModule: React.FC<LegalModuleProps> = ({
           <div className="space-y-6">
             {/* Search & Legislative Source Filters */}
             <div className="rounded-2xl border border-[#D4E2DC] bg-white p-4 shadow-sm sm:p-5 dark:border-[#1B4234] dark:bg-[#0C261D]">
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5C736A]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={ui.searchPlaceholder}
-                  aria-label={ui.searchPlaceholder}
-                  className="min-h-[44px] w-full rounded-xl border border-[#C7D8D1] bg-[#F7F9FA] pr-4 pl-10 text-sm text-[#11241D] placeholder:text-[#5C736A] focus:border-[#0B3B2B] focus:outline-none dark:border-[#245644] dark:bg-[#082017] dark:text-white"
-                />
-              </div>
+              <SearchBar
+                query={query}
+                onChange={setQuery}
+                placeholder={ui.searchPlaceholder}
+                ariaLabel={ui.searchAriaLabel}
+                clearLabel={ui.clearSearchLabel}
+              />
 
               <div className="mt-4 border-t border-[#E3ECE8] pt-3 dark:border-[#1B4234]">
                 <p className="mb-2 text-xs font-medium text-[#5C736A] dark:text-[#9DBCB0]">

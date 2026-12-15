@@ -8,6 +8,7 @@ import {
   Lock,
   Menu,
   PhoneCall,
+  Plus,
   Scale,
   Settings,
   ShieldCheck,
@@ -24,11 +25,22 @@ interface HeaderProps {
   language: LanguageCode;
   hasPinLock?: boolean;
   onLockNow?: () => void;
+  onOpenPublishFlow?: () => void;
   onNavigate: (route: RouteId) => void;
   onSetLanguage: (lang: LanguageCode) => void;
   mobileMenuOpen: boolean;
   onToggleMobileMenu: () => void;
 }
+
+const HEADER_PUBLISH_LABELS: Record<
+  LanguageCode,
+  {short: string; aria: string}
+> = {
+  tg: {short: 'Нашр', aria: 'Нашри мавод ё файл (+)'},
+  ru: {short: 'Добавить', aria: 'Опубликовать материал или файл (+)'},
+  uz: {short: 'Joylash', aria: 'Material yoki fayl joylash (+)'},
+  en: {short: 'Publish', aria: 'Publish briefing or file (+)'},
+};
 
 const MODULE_NAV_ICONS: Record<ActiveModuleId, React.ReactNode> = {
   awareness: <ShieldCheck className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />,
@@ -54,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
   language,
   hasPinLock = false,
   onLockNow,
+  onOpenPublishFlow,
   onNavigate,
   onSetLanguage,
   mobileMenuOpen,
@@ -186,8 +199,23 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Right: Quick Lock (when PIN active), 4-Language Dropdown & Mobile Menu Toggle */}
+        {/* Right: Publish '+', Quick Lock (when PIN active), 4-Language Dropdown & Mobile Menu Toggle */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {onOpenPublishFlow && (
+            <button
+              type="button"
+              onClick={onOpenPublishFlow}
+              title={HEADER_PUBLISH_LABELS[language].aria}
+              aria-label={HEADER_PUBLISH_LABELS[language].aria}
+              data-testid="header-publish-btn"
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1 rounded-full border border-[#FFF1C2]/65 bg-gradient-to-b from-[#F5E09D] to-[#D1A84E] px-2 text-xs font-bold text-[#07281D] shadow-sm transition-transform hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9C97B] sm:min-h-[40px] sm:px-3"
+            >
+              <Plus className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {HEADER_PUBLISH_LABELS[language].short}
+              </span>
+            </button>
+          )}
           {hasPinLock && onLockNow && (
             <button
               type="button"

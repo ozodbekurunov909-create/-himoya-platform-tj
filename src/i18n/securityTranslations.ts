@@ -85,6 +85,24 @@ export interface SecurityDictionary {
   webSafeguardsItems: readonly string[];
   androidNativeTitle: string;
   androidNativeItems: readonly string[];
+  authGate: {
+    modalTitle: string;
+    modalSubtitle: string;
+    stepLabel: string;
+    closeLabel: string;
+    backButton: string;
+    continueButton: string;
+    honestSessionNote: string;
+    pinStepTitle: string;
+    pinStepSubtitle: string;
+    pinSaveButton: string;
+    pinSkipButton: string;
+    biometricStepTitle: string;
+    biometricStepSubtitle: string;
+    biometricConfirmButton: string;
+    biometricSkipButton: string;
+    openSettingsWorkspace: string;
+  };
 }
 
 export const SECURITY_TRANSLATIONS: Record<LanguageCode, SecurityDictionary> = {
@@ -198,6 +216,28 @@ export const SECURITY_TRANSLATIONS: Record<LanguageCode, SecurityDictionary> = {
       'Блоккунии сахтафзории скриншот ва сабти экран тавассути FLAG_SECURE.',
       'Нигоҳдории калидҳои рамзгузорӣ дар Android Keystore ва биометрияи сахтафзорӣ.',
     ],
+    authGate: {
+      modalTitle: '«ҲИМОЯ» — Воридшавӣ ва ҳифзи сессия',
+      modalSubtitle:
+        'Нақши худро интихоб кунед ва муҳофизати дастгоҳро бо PIN-код ё биометрия фаъол намоед.',
+      stepLabel: 'Қадам',
+      closeLabel: 'Пӯшидани равзана',
+      backButton: 'Бозгашт',
+      continueButton: 'Идома додан',
+      honestSessionNote:
+        'Эзоҳ: Дар ин нусхаи веб-барнома рамзи шабакаҳои иҷтимоӣ ё акси шиноснома ба сервери берунӣ фиристода намешавад.',
+      pinStepTitle: 'Танзими PIN-коди амниятӣ',
+      pinStepSubtitle:
+        'Барои ҳифзи сессия ва рамзгузории маҳаллӣ PIN-коди 4 то 8-рақама ворид кунед.',
+      pinSaveButton: 'Сабти PIN-код',
+      pinSkipButton: 'Идома бе PIN-код (танҳо хониш ва шарҳ)',
+      biometricStepTitle: 'Изи ангушт ё шинохти чеҳра',
+      biometricStepSubtitle:
+        'Дар дастгоҳи шумо модули биометрии WebAuthn ошкор шуд. Оё мехоҳед онро низ пайваст кунед?',
+      biometricConfirmButton: 'Бале, биометрияро фаъол кунед',
+      biometricSkipButton: 'Танҳо бо PIN-код идома додан',
+      openSettingsWorkspace: 'Кушодани утоқи махфӣ дар Танзимот',
+    },
   },
   ru: {
     portalTitle: 'Контроль доступа и роли пользователей (RBAC)',
@@ -309,6 +349,28 @@ export const SECURITY_TRANSLATIONS: Record<LanguageCode, SecurityDictionary> = {
       'Блокировка скриншотов и записи экрана средствами FLAG_SECURE.',
       'Аппаратное хранение ключей в Android Keystore и системная биометрия.',
     ],
+    authGate: {
+      modalTitle: '«ҲИМОЯ» — Вход и защита сессии',
+      modalSubtitle:
+        'Выберите роль доступа и настройте защиту устройства с помощью PIN-кода или биометрии.',
+      stepLabel: 'Шаг',
+      closeLabel: 'Закрыть окно',
+      backButton: 'Назад',
+      continueButton: 'Продолжить',
+      honestSessionNote:
+        'Примечание: данная веб-версия не запрашивает пароли соцсетей и не отправляет сканы паспорта на внешние серверы.',
+      pinStepTitle: 'Установка защитного PIN-кода',
+      pinStepSubtitle:
+        'Введите от 4 до 8 цифр для защиты вашей сессии и локального ключа шифрования.',
+      pinSaveButton: 'Сохранить PIN-код',
+      pinSkipButton: 'Продолжить без PIN-кода (чтение и отзывы)',
+      biometricStepTitle: 'Отпечаток пальца или распознавание лица',
+      biometricStepSubtitle:
+        'На устройстве обнаружен платформенный модуль биометрии WebAuthn. Подключить его к вашей сессии?',
+      biometricConfirmButton: 'Да, подключить биометрию',
+      biometricSkipButton: 'Продолжить только с PIN-кодом',
+      openSettingsWorkspace: 'Открыть защищённый кабинет в Настройках',
+    },
   },
   uz: {
     portalTitle: 'Kirish nazorati va foydalanuvchi rollari (RBAC)',
@@ -420,6 +482,28 @@ export const SECURITY_TRANSLATIONS: Record<LanguageCode, SecurityDictionary> = {
       'FLAG_SECURE orqali skrinshot va ekran yozib olishni apparat darajasida bloklash.',
       'Kalitlarni Android Keystore’da saqlash va apparat biometriyasi.',
     ],
+    authGate: {
+      modalTitle: '«ҲИМОЯ» — Ro‘yxatdan o‘tish va himoya',
+      modalSubtitle:
+        'Foydalanuvchi rolini tanlang hamda qurilmangizda PIN-kod va biometrik himoyani sozlang.',
+      stepLabel: 'Qadam',
+      closeLabel: 'Oynani yopish',
+      backButton: 'Orqaga',
+      continueButton: 'Davom etish',
+      honestSessionNote:
+        'Eslatma: Ushbu veb-talqin ijtimoiy tarmoq parollari yoki pasport suratlarini tashqi serverlarga yubormaydi.',
+      pinStepTitle: 'Xavfsizlik PIN-kodini o‘rnating',
+      pinStepSubtitle:
+        'Sessiyangizni va mahalliy shifrlashni himoyalash uchun 4 dan 8 tagacha raqam kiriting.',
+      pinSaveButton: 'PIN-kodni saqlash',
+      pinSkipButton: 'PIN-kodsiz davom etish (o‘qish va fikrlar)',
+      biometricStepTitle: 'Barmoq izi yoki yuzni tanish',
+      biometricStepSubtitle:
+        'Qurilmangizda WebAuthn biometrik himoya aniqlandi. Keyingi kirishlarda undan ham foydalanishni xohlaysizmi?',
+      biometricConfirmButton: 'Ha, biometriyani yoqish',
+      biometricSkipButton: 'Faqat PIN-kod bilan davom etish',
+      openSettingsWorkspace: 'Sozlamalarda maxfiy kabinetni ochish',
+    },
   },
   en: {
     portalTitle: 'Access Control & User Roles (RBAC)',
@@ -531,5 +615,27 @@ export const SECURITY_TRANSLATIONS: Record<LanguageCode, SecurityDictionary> = {
       'Hardware-enforced screenshot & screen-recording prevention via Android FLAG_SECURE.',
       'Key isolation inside Android Keystore and native system biometric prompt.',
     ],
+    authGate: {
+      modalTitle: 'ҲИМОЯ — Sign-In & Session Protection',
+      modalSubtitle:
+        'Choose your access role and secure your device session with a PIN and optional biometrics.',
+      stepLabel: 'Step',
+      closeLabel: 'Close dialog',
+      backButton: 'Back',
+      continueButton: 'Continue',
+      honestSessionNote:
+        'Note: This web edition never requests social-network passwords or uploads passport scans to external servers.',
+      pinStepTitle: 'Set Your Security PIN',
+      pinStepSubtitle:
+        'Enter 4 to 8 digits to protect your session and derive your local encryption key.',
+      pinSaveButton: 'Save PIN',
+      pinSkipButton: 'Continue without PIN (reading & feedback)',
+      biometricStepTitle: 'Fingerprint or Face Recognition',
+      biometricStepSubtitle:
+        'A platform WebAuthn biometric authenticator was detected on your device. Would you like to enroll it?',
+      biometricConfirmButton: 'Yes, enable biometrics',
+      biometricSkipButton: 'Continue with PIN only',
+      openSettingsWorkspace: 'Open Encrypted Workspace in Settings',
+    },
   },
 };

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {
+  Bell,
   CheckCircle2,
   Download,
   RefreshCw,
@@ -10,6 +11,13 @@ import {
 } from 'lucide-react';
 import type {PwaState} from '../../hooks/usePwa';
 import {PWA_TRANSLATIONS} from '../../i18n/pwaTranslations';
+import {
+  getDeviceNotificationPermissionState,
+  getNotificationPermissionState,
+  initHimoyaNotifications,
+  sendInstantNotification,
+  type NotificationStatusState,
+} from '../../utils/notifications';
 import type {LanguageCode} from '../../types/domain';
 
 interface PwaSettingsPanelProps {
@@ -22,6 +30,51 @@ export const PwaSettingsPanel: React.FC<PwaSettingsPanelProps> = ({
   pwa,
 }) => {
   const copy = PWA_TRANSLATIONS[language];
+  const [notifStatus, setNotifStatus] = useState<NotificationStatusState>(
+    getNotificationPermissionState
+  );
+  const [notifFeedback, setNotifFeedback] = useState<'sent' | 'blocked' | null>(
+    null
+  );
+
+  useEffect(() => {
+    let active = true;
+    void getDeviceNotificationPermissionState().then((state) => {
+      if (active) setNotifStatus(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const notifStatusLabel =
+    notifStatus === 'granted'
+      ? copy.notifications.statusGranted
+      : notifStatus === 'denied'
+        ? copy.notifications.statusDenied
+        : notifStatus === 'default'
+          ? copy.notifications.statusDefault
+          : copy.notifications.statusUnsupported;
+
+  const handleEnableAndTestNotifications = async () => {
+    setNotifFeedback(null);
+    const ok = await initHimoyaNotifications({
+      requestPermission: true,
+      language,
+    });
+    const latestStatus = await getDeviceNotificationPermissionState();
+    setNotifStatus(latestStatus);
+    if (ok) {
+      const dispatched = await sendInstantNotification(
+        copy.notifications.testTitle,
+        copy.notifications.testBody,
+        {tag: 'himoya-test-notification'}
+      );
+      setNotifFeedback(dispatched ? 'sent' : 'blocked');
+    } else {
+      setNotifFeedback('blocked');
+    }
+  };
 
   return (
     <section
@@ -205,6 +258,61 @@ export const PwaSettingsPanel: React.FC<PwaSettingsPanelProps> = ({
             aria-hidden="true"
           />
           <span>{copy.privacyCacheGuarantee}</span>
+        </div>
+      </div>
+
+      {/* Official Safety Alerts & Notifications */}
+      <div className="mt-5 rounded-xl border border-[#DCE7E2] bg-[#F8FAFB] p-5 dark:border-[#1B4234] dark:bg-[#082017]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-2xl">
+            <h3 className="flex items-center gap-2 text-xs font-bold text-[#0B3B2B] sm:text-sm dark:text-[#D4AE5C]">
+              <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{copy.notifications.sectionTitle}</span>
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#3C5249] dark:text-[#B5CBC2]">
+              {copy.notifications.sectionDesc}
+            </p>
+          </div>
+
+          <span
+            className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
+              notifStatus === 'granted'
+                ? 'border-[#0B3B2B]/30 bg-[#EFF6F3] text-[#0B3B2B] dark:border-[#2E6B55] dark:bg-[#103528] dark:text-[#AEE6CF]'
+                : notifStatus === 'denied'
+                  ? 'border-[#8C161D]/30 bg-[#8C161D]/10 text-[#8C161D] dark:border-[#C94B56]/40 dark:text-[#F5B4BA]'
+                  : 'border-[#C7D8D1] bg-white text-[#5C736A] dark:border-[#245644] dark:bg-[#0C261D] dark:text-[#9DBCB0]'
+            }`}
+          >
+            {notifStatusLabel}
+          </span>
+        </div>
+
+        <div className="mt-3.5 flex flex-wrap items-center gap-3 border-t border-[#E3ECE8] pt-3.5 dark:border-[#1B4234]">
+          <button
+            type="button"
+            onClick={() => void handleEnableAndTestNotifications()}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#0B3B2B] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#082B1F] dark:bg-[#D4AE5C] dark:text-[#061A13]"
+          >
+            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{copy.notifications.buttonLabel}</span>
+          </button>
+
+          {notifFeedback === 'sent' && (
+            <p
+              role="status"
+              className="text-xs font-semibold text-[#0B3B2B] dark:text-[#AEE6CF]"
+            >
+              {copy.notifications.sentFeedback}
+            </p>
+          )}
+          {notifFeedback === 'blocked' && (
+            <p
+              role="status"
+              className="text-xs font-medium text-[#8C161D] dark:text-[#F5B4BA]"
+            >
+              {copy.notifications.blockedFeedback}
+            </p>
+          )}
         </div>
       </div>
     </section>

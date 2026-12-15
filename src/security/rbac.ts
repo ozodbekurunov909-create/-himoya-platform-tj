@@ -1,4 +1,4 @@
-import type {UserRole} from '../types/domain';
+import type {AuthProfile, UserRole} from '../types/domain';
 
 export type SecurityPermission =
   | 'view_public_materials'
@@ -41,4 +41,8 @@ export function isPassportVerificationEnabled(
   lawfulBackendConnected = false
 ): boolean {
   return lawfulBackendConnected === true && false;
+}
+
+export function isUserPassportVerified(profile: AuthProfile | null): boolean {
+  return Boolean(profile && profile.isPassportVerified);
 }

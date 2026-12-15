@@ -32,6 +32,7 @@ interface HomeViewProps {
   onNavigate: (route: RouteId) => void;
   onOpenTopic: (topicId: number, route?: 'awareness' | 'legal') => void;
   onOpenSosModal: () => void;
+  onOpenAuthGate?: () => void;
 }
 
 const MODULE_CARD_IMAGES: Record<ActiveModuleId, string> = {
@@ -49,6 +50,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigate,
   onOpenTopic,
   onOpenSosModal,
+  onOpenAuthGate,
 }) => {
   const modules = getActiveModules();
   const ui = UI_TRANSLATIONS[language];
@@ -314,10 +316,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onNavigate('settings')}
+                onClick={() =>
+                  activeRole === 'guest' && onOpenAuthGate
+                    ? onOpenAuthGate()
+                    : onNavigate('settings')
+                }
                 className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#0B3B2B] bg-white px-5 py-2 text-xs font-semibold text-[#0B3B2B] transition-colors hover:bg-[#0B3B2B] hover:text-white dark:border-[#D4AE5C] dark:bg-[#082017] dark:text-[#D4AE5C]"
               >
-                <span>{sec.feedbackLoginButton}</span>
+                <span>
+                  {activeRole === 'guest'
+                    ? sec.feedbackLoginButton
+                    : sec.switchRoleButton}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
